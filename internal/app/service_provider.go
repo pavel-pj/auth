@@ -175,7 +175,7 @@ func (s *serviceProvider) GetPrometeusConfig() config.PrometeusConfig {
 
 func (s *serviceProvider) GetRateLimiter(ctx context.Context) *ratelimiter.TokenBucketLimiter {
 
-	limit := 20
+	limit := 100
 
 	s.rateLimiterOnce.Do(func() {
 		s.rateLimiter = ratelimiter.NewTokenBucketLimiter(ctx, limit, time.Second)

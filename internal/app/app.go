@@ -22,6 +22,7 @@ import (
 	_ "github.com/pavel-pj/auth/pkg/statik"
 	desc "github.com/pavel-pj/auth/pkg/user_v1"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/sony/gobreaker"
 
 	"github.com/rakyll/statik/fs"
 	"github.com/rs/cors"
@@ -206,12 +207,32 @@ func (a *App) initGRPCServer(ctx context.Context) error {
 	logger.Init(a.serviceProvider.GetLoggerConfig())
 	tracing.Init(logger.Logger(), serviceName)
 
+	cb := gobreaker.NewCircuitBreaker(gobreaker.Settings{
+		Name:        "auth",
+		MaxRequests: 3,
+		Interval:    5 * time.Second,
+		Timeout:     10 * time.Second,
+		ReadyToTrip: func(counts gobreaker.Counts) bool {
+			completed := counts.TotalSuccesses + counts.TotalFailures
+			if completed < 20 {
+				return false
+			}
+
+			failureRatio := float64(counts.TotalFailures) / float64(counts.Requests)
+			return failureRatio >= 0.6
+		},
+		OnStateChange: func(name string, from gobreaker.State, to gobreaker.State) {
+			log.Printf("Circuit Braker: %s changed from: %s to: %s", name, from, to)
+		},
+	})
+
 	a.grpcServer = grpc.NewServer(
 		grpc.Creds(credentials.NewTLS(a.vault.TLS.ServerTLS)),
 		//grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.ChainUnaryInterceptor(
 			interceptor.RequestTimeOut(2*time.Second),
 			interceptor.NewInterceptorRateLimiter(a.serviceProvider.GetRateLimiter(ctx)).Unary,
+			interceptor.NewCircuitBreakerInterceptor(cb).Unary,
 			otgrpc.OpenTracingServerInterceptor(opentracing.GlobalTracer()),
 			interceptor.RecoveryInterceptor,
 			interceptor.MetricInterceptor,

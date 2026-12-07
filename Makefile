@@ -142,8 +142,18 @@ grpc-load-test:
 	ghz \
 	    --call user_v1.UserV1.Get \
 		--data '{"id": 1}' \
-		--rps 200 \
+		--rps 100 \
 		--concurrency 200 \
 		--cacert /home/user200/web/go/VAULT-KEYS/root-ca.crt \
-		--total 4000 \
+		--total 7000 \
+		localhost:50560
+
+grpc-err-load-test:
+	ghz \
+	    --call user_v1.UserV1.Get \
+		--data '{"id": 0}' \
+		--rps 100 \
+		--concurrency 200 \
+		--cacert /home/user200/web/go/VAULT-KEYS/root-ca.crt \
+		--total 7000 \
 		localhost:50560
