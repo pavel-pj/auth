@@ -273,6 +273,11 @@ func (a *App) initHTTPServer(ctx context.Context) error {
 		return err
 	}
 
+	err = descAccess.RegisterAccessV1HandlerFromEndpoint(ctx, mux, a.serviceProvider.GetGRPCConfig().Address(), opts)
+	if err != nil {
+		return err
+	}
+
 	corsMiddleWare := cors.New(cors.Options{
 		AllowedOrigins:   []string{"*"},
 		AllowedMethods:   []string{"PUT", "POST", "GET", "PATCH", "DELETE"},

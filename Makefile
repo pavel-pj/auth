@@ -63,7 +63,7 @@ generate-openapi: generate-user-api generate-auth-api
 	protoc --proto_path api --proto_path vendor.protogen \
 	--openapiv2_out=allow_merge=true,merge_file_name=api:pkg/swagger \
 	--plugin=protoc-gen-openapiv2=bin/protoc-gen-openapiv2 \
-	api/user_v1/user.proto api/auth_v1/auth.proto
+	api/user_v1/user.proto api/auth_v1/auth.proto api/access_v1/access.proto
 
 
 server-up:
