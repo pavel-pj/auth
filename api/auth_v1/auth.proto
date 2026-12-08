@@ -2,12 +2,37 @@ syntax = "proto3";
 
 package auth_v1;
 
-option go_package = "github.com/pavel-pj/auth/pkg/auth_v1;auth_v1";
+import "google/api/annotations.proto";
 
+option go_package = "github.com/pavel-pj/auth/pkg/auth_v1;auth_v1";
+ 
 service AuthV1 {
-    rpc Login(LoginRequest) returns (LoginResponse);
-    rpc GetRefreshToken(GetRefreshRequest) returns (GetRefreshResponse);
-    rpc GetAccessToken(GetAccessRequest) returns (GetAccessResponse);
+
+    rpc Login(LoginRequest) returns (LoginResponse) {
+        option (google.api.http) = {
+            post: "/auth/v1/login"
+            body: "*"
+        };
+    }
+
+
+    rpc GetRefreshToken(GetRefreshRequest) returns (GetRefreshResponse) {
+        option (google.api.http) = {
+            post: "/auth/v1/refresh-token"
+            body: "*"
+        };
+    }
+
+    rpc GetAccessToken(GetAccessRequest) returns (GetAccessResponse) {
+        option (google.api.http) = {
+            post: "/auth/v1/access-token"
+            body: "*"
+        };
+    }
+
+    //rpc Login(LoginRequest) returns (LoginResponse);
+    //rpc GetRefreshToken(GetRefreshRequest) returns (GetRefreshResponse);
+    //rpc GetAccessToken(GetAccessRequest) returns (GetAccessResponse);
 }
 
 

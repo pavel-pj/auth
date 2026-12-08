@@ -33,7 +33,6 @@ import (
 	"github.com/pavel-pj/auth/internal/metric"
 	"github.com/pavel-pj/platform_lib/pkg/closer"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
 )
@@ -162,11 +161,11 @@ func (a *App) initVault(ctx context.Context) error {
 		JWTAccessSecretField:  cfg.JWTAccessSecretField(),
 		JWTRefreshSecretField: cfg.JWTRefreshSecretField(),
 
-		PKIMount:      cfg.PKIMount(),
-		PKIRole:       cfg.PKIRole(),
-		PKICommonName: cfg.PKICommonName(),
-		PKITTL:        cfg.PKITTL(),
-		RootCAFile:    cfg.RootCAFile(),
+		//PKIMount:      cfg.PKIMount(),
+		//PKIRole:       cfg.PKIRole(),
+		///PKICommonName: cfg.PKICommonName(),
+		//PKITTL:        cfg.PKITTL(),
+		//RootCAFile:    cfg.RootCAFile(),
 	}
 
 	jwt, err := vault.LoadJWT(ctx, vaultCfg)
@@ -174,13 +173,13 @@ func (a *App) initVault(ctx context.Context) error {
 		return fmt.Errorf("init vault jwt: %w", err)
 	}
 
-	tlsConfig, err := vault.LoadPKI(ctx, vaultCfg)
-	if err != nil {
-		return fmt.Errorf("init vault pki: %w", err)
-	}
+	//tlsConfig, err := vault.LoadPKI(ctx, vaultCfg)
+	//if err != nil {
+	//	return fmt.Errorf("init vault pki: %w", err)
+	//}
 
 	a.vault = &vault.Secret{
-		TLS: tlsConfig,
+		//TLS: tlsConfig,
 		JWT: jwt,
 	}
 
@@ -227,8 +226,9 @@ func (a *App) initGRPCServer(ctx context.Context) error {
 	})
 
 	a.grpcServer = grpc.NewServer(
-		grpc.Creds(credentials.NewTLS(a.vault.TLS.ServerTLS)),
-		//grpc.WithTransportCredentials(insecure.NewCredentials()),
+
+		//grpc.Creds(credentials.NewTLS(a.vault.TLS.ServerTLS)),
+
 		grpc.ChainUnaryInterceptor(
 			interceptor.RequestTimeOut(2*time.Second),
 			interceptor.NewInterceptorRateLimiter(a.serviceProvider.GetRateLimiter(ctx)).Unary,
@@ -264,6 +264,11 @@ func (a *App) initHTTPServer(ctx context.Context) error {
 	}
 
 	err := desc.RegisterUserV1HandlerFromEndpoint(ctx, mux, a.serviceProvider.GetGRPCConfig().Address(), opts)
+	if err != nil {
+		return err
+	}
+
+	err = descAuth.RegisterAuthV1HandlerFromEndpoint(ctx, mux, a.serviceProvider.GetGRPCConfig().Address(), opts)
 	if err != nil {
 		return err
 	}
@@ -333,7 +338,7 @@ func (a *App) runHTTPServer() error {
 	addr := a.serviceProvider.GetHTTPConfig().Address()
 	log.Printf("HTTP Server is running in %s", addr)
 
-	err := a.httpServer.ListenAndServeTLS("", "")
+	err := a.httpServer.ListenAndServe() //a.httpServer.ListenAndServeTLS("", "")
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
